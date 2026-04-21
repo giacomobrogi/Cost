@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cost Management Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #F4F3EF;
+    color: #1a1a1a;
+    min-height: 100vh;
+    padding: 2rem;
+  }
+  .page { max-width: 1100px; margin: 0 auto; }
+  header { margin-bottom: 2rem; display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+  header h1 { font-size: 26px; font-weight: 600; color: #1F3864; letter-spacing: -0.02em; }
+  header p { font-size: 13px; color: #888; margin-top: 4px; }
+  .badge {
+    display: inline-block; font-size: 11px; font-weight: 500;
+    background: #1F3864; color: #fff;
+    padding: 4px 12px; border-radius: 20px; letter-spacing: 0.04em;
+  }
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 1.75rem; }
+  .kpi {
+    background: #fff; border-radius: 12px;
+    padding: 18px 20px;
+    border-left: 4px solid #1F3864;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .kpi-label { font-size: 11px; color: #999; text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 8px; }
+  .kpi-value { font-size: 24px; font-weight: 600; color: #1F3864; }
+  .kpi-sub { font-size: 12px; margin-top: 5px; color: #888; }
+  .kpi-over { color: #C0392B; }
+  .kpi-under { color: #0F6E56; }
+  .chart-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .chart-card {
+    background: #fff; border-radius: 12px;
+    padding: 20px 24px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .chart-title { font-size: 14px; font-weight: 600; color: #1F3864; margin-bottom: 4px; }
+  .chart-subtitle { font-size: 12px; color: #aaa; margin-bottom: 12px; }
+  .legend { display: flex; gap: 20px; margin-bottom: 14px; }
+  .legend span { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #666; }
+  .leg-line { width: 26px; height: 3px; border-radius: 2px; display: inline-block; }
+  .leg-dashed { width: 26px; height: 0; border-top: 3px dashed #D85A30; display: inline-block; }
+  .chart-wrap { position: relative; height: 210px; }
+  footer { text-align: center; font-size: 12px; color: #bbb; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid #e8e6e1; }
+  @media (max-width: 700px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .chart-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div>
+      <h1>Cost Management Dashboard</h1>
+      <p>Budget vs. Actual — Jan through Jun actuals available</p>
+    </div>
+    <span class="badge">Jan – Jun YTD</span>
+  </header>
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">Total budget (YTD)</div>
+      <div class="kpi-value" id="kpi-budget">—</div>
+      <div class="kpi-sub">Jan–Jun cumulative</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Total actual (YTD)</div>
+      <div class="kpi-value" id="kpi-actual">—</div>
+      <div class="kpi-sub" id="kpi-var-label">—</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Largest overage</div>
+      <div class="kpi-value" id="kpi-over-cat" style="font-size:18px;">—</div>
+      <div class="kpi-sub" id="kpi-over-val">—</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Best savings</div>
+      <div class="kpi-value" id="kpi-save-cat" style="font-size:18px;">—</div>
+      <div class="kpi-sub" id="kpi-save-val">—</div>
+    </div>
+  </div>
+
+  <div class="chart-grid">
+    <div class="chart-card">
+      <div class="chart-title">Direct Material</div>
+      <div class="chart-subtitle">Budget vs. Actual — cumulative monthly</div>
+      <div class="legend">
+        <span><span class="leg-line" style="background:#1F3864;"></span>Budget</span>
+        <span><span class="leg-dashed"></span>Actual</span>
+      </div>
+      <div class="chart-wrap"><canvas id="c1" role="img" aria-label="Direct Material budget vs actual line chart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Labour</div>
+      <div class="chart-subtitle">Budget vs. Actual — cumulative monthly</div>
+      <div class="legend">
+        <span><span class="leg-line" style="background:#1F3864;"></span>Budget</span>
+        <span><span class="leg-dashed"></span>Actual</span>
+      </div>
+      <div class="chart-wrap"><canvas id="c2" role="img" aria-label="Labour budget vs actual line chart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Overheads</div>
+      <div class="chart-subtitle">Budget vs. Actual — cumulative monthly</div>
+      <div class="legend">
+        <span><span class="leg-line" style="background:#1F3864;"></span>Budget</span>
+        <span><span class="leg-dashed"></span>Actual</span>
+      </div>
+      <div class="chart-wrap"><canvas id="c3" role="img" aria-label="Overheads budget vs actual line chart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Total Costs</div>
+      <div class="chart-subtitle">Budget vs. Actual — cumulative monthly</div>
+      <div class="legend">
+        <span><span class="leg-line" style="background:#1F3864;"></span>Budget</span>
+        <span><span class="leg-dashed"></span>Actual</span>
+      </div>
+      <div class="chart-wrap"><canvas id="c4" role="img" aria-label="Total Costs budget vs actual line chart"></canvas></div>
+    </div>
+  </div>
+
+  <footer>Generated from Book2.xlsx &nbsp;·&nbsp; Data as of June YTD</footer>
+</div>
+
+<script>
+const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const data = {
+  dm:  { budget: [52500,170500,288500,491000,643500,746000,898500,951000,1003500,1106000,1472920,1839840], actual: [53612.6,181876.6,248634.8,536471.5,684861,823833] },
+  lab: { budget: [157219.7,305748.9,441242.6,576736.3,750250.5,885744.1,1021237.8,1156731.5,1294853.4,1488406.8,1731960.2,1975513.6], actual: [159715.6,307974,446025.3,596074.9,783898.5,940678.5] },
+  oh:  { budget: [65316.7,130633.4,195149.4,259665.5,341818.8,549877.3,633736.4,715269.7,816803,923336.4,1160412.9,1273032.5], actual: [43896.2,61446.9,107783.8,164012.1,265983,322180] },
+  tot: { budget: [275036.4,606882.3,924892.1,1327401.8,1735569.2,2181621.4,2553474.2,2823001.2,3115156.4,3517743.1,4365293,5088386], actual: [257224.5,551297.4,802443.9,1296558.5,1734742.5,2086691.5] }
+};
+
+const fmt = v => v >= 1e6 ? '$' + (v/1e6).toFixed(2) + 'M' : v >= 1e3 ? '$' + Math.round(v/1e3) + 'K' : '$' + Math.round(v);
+const yFmt = v => v >= 1e6 ? (v/1e6).toFixed(1) + 'M' : v >= 1e3 ? Math.round(v/1e3) + 'K' : v;
+
+const ytdBudget = data.tot.budget[5];
+const ytdActual = data.tot.actual[5];
+const diff = ytdActual - ytdBudget;
+const pct = (diff / ytdBudget * 100).toFixed(1);
+
+document.getElementById('kpi-budget').textContent = fmt(ytdBudget);
+document.getElementById('kpi-actual').textContent = fmt(ytdActual);
+const varEl = document.getElementById('kpi-var-label');
+varEl.textContent = (diff > 0 ? '+' : '') + fmt(Math.abs(diff)) + ' vs budget (' + (diff > 0 ? '+' : '') + pct + '%)';
+varEl.className = 'kpi-sub ' + (diff > 0 ? 'kpi-over' : 'kpi-under');
+
+const cats = [
+  { name: 'Direct material', b: data.dm.budget[5], a: data.dm.actual[5] },
+  { name: 'Labour', b: data.lab.budget[5], a: data.lab.actual[5] },
+  { name: 'Overheads', b: data.oh.budget[5], a: data.oh.actual[5] }
+];
+const variances = cats.map(c => ({ name: c.name, diff: c.a - c.b, pct: ((c.a - c.b) / c.b * 100).toFixed(1) }));
+const over = variances.reduce((a, b) => a.diff > b.diff ? a : b);
+const save = variances.reduce((a, b) => a.diff < b.diff ? a : b);
+document.getElementById('kpi-over-cat').textContent = over.name;
+document.getElementById('kpi-over-val').textContent = (over.diff > 0 ? '+' : '') + fmt(Math.abs(over.diff)) + ' (' + (over.diff > 0 ? '+' : '') + over.pct + '%)';
+document.getElementById('kpi-save-cat').textContent = save.name;
+document.getElementById('kpi-save-val').textContent = fmt(Math.abs(save.diff)) + ' under budget (' + save.pct + '%)';
+
+function makeDatasets(d) {
+  const actualFull = new Array(12).fill(null);
+  d.actual.forEach((v, i) => actualFull[i] = v);
+  return [
+    { label: 'Budget', data: d.budget, borderColor: '#1F3864', backgroundColor: 'rgba(31,56,100,0.08)', borderWidth: 2.5, pointRadius: 3.5, pointBackgroundColor: '#1F3864', tension: 0.35, fill: true },
+    { label: 'Actual', data: actualFull, borderColor: '#D85A30', borderDash: [7, 4], borderWidth: 2.5, pointRadius: 3.5, pointBackgroundColor: '#D85A30', tension: 0.35, fill: false, spanGaps: false }
+  ];
+}
+
+const baseOpts = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: {
+    legend: { display: false },
+    tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ' + fmt(ctx.parsed.y) } }
+  },
+  scales: {
+    x: { ticks: { font: { size: 11 }, color: '#aaa', autoSkip: false, maxRotation: 0 }, grid: { display: false }, border: { display: false } },
+    y: { ticks: { font: { size: 11 }, color: '#aaa', callback: yFmt }, grid: { color: 'rgba(0,0,0,0.05)' }, border: { display: false } }
+  }
+};
+
+[['c1', data.dm], ['c2', data.lab], ['c3', data.oh], ['c4', data.tot]].forEach(([id, d]) => {
+  new Chart(document.getElementById(id), {
+    type: 'line',
+    data: { labels: months, datasets: makeDatasets(d) },
+    options: JSON.parse(JSON.stringify(baseOpts))
+  });
+});
+</script>
+</body>
+</html>
